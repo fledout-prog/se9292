@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ * http://www.apache.org/licenses/LICENSE-2.0
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -24,6 +24,7 @@ import androidx.annotation.MainThread
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import com.jiangdg.ausbc.callback.ICameraStateCallBack
 import com.jiangdg.ausbc.callback.ICaptureCallBack
 import com.jiangdg.ausbc.callback.IEncodeDataCallBack
 import com.jiangdg.ausbc.callback.IPlayCallBack
@@ -129,7 +130,7 @@ class CameraClient internal constructor(builder: Builder) : IPreviewDataCallBack
      *
      * @param cameraView camera render view, null means offscreen render
      */
-    fun openCamera(cameraView: IAspectRatio?, isReboot: Boolean = false) {
+    fun openCamera(cameraView: IAspectRatio? = null, isReboot: Boolean = false) {
         if (mCtx != null && Utils.isTargetSdkOverP(mCtx) && !CameraUtils.hasCameraPermission(mCtx)) {
             Logger.e(TAG,"open camera failed, need Manifest.permission.CAMERA permission")
             return
@@ -603,6 +604,7 @@ class CameraClient internal constructor(builder: Builder) : IPreviewDataCallBack
     }
 
     class Builder constructor() {
+        private var cameraStateCallback: ICameraStateCallBack? = null
         internal var context: Context? = null
         internal var cameraRequest: CameraRequest? = null
         internal var enableGLEs: Boolean = true
@@ -617,93 +619,43 @@ class CameraClient internal constructor(builder: Builder) : IPreviewDataCallBack
             this.context = context
         }
 
-        /**
-         * Set camera strategy
-         * <p>
-         * @param camera camera strategy, see [ICameraStrategy]
-         * @return [CameraClient.Builder]
-         */
         fun setCameraStrategy(camera: ICameraStrategy?): Builder {
             this.camera = camera
             return this
         }
 
-        /**
-         * Set camera request
-         * <p>
-         * @param request camera request, see [CameraRequest]
-         * @return [CameraClient.Builder]
-         */
         fun setCameraRequest(request: CameraRequest): Builder {
             this.cameraRequest = request
             return this
         }
 
-        /**
-         * Set enable opengl es
-         * <p>
-         * @param enable should render by opengl es,
-         *      If you want to offscreen rendering, you must set it to true!
-         * @return [CameraClient.Builder]
-         */
         fun setEnableGLES(enable: Boolean): Builder {
             this.enableGLEs = enable
             return this
         }
 
-        /**
-         * Need opengl es image when capture image
-         *
-         * @param rawImage default is true
-         * @return [CameraClient.Builder]
-         */
         fun setRawImage(rawImage: Boolean): Builder {
             this.rawImage = rawImage
             return this
         }
 
-        /**
-         * Set default effect
-         * <p>
-         * @param effect default effect,
-         *  see [com.jiangdg.ausbc.render.effect.EffectBlackWhite], [com.jiangdg.ausbc.render.effect.EffectZoom] etc.
-         * @return [CameraClient.Builder]
-         */
         fun setDefaultEffect(effect: AbstractEffect): Builder {
             this.defaultEffect = effect
             return this
         }
 
-        /**
-         * Set video encode bit rate
-         *
-         * @param bitRate bit rate for h264 encoding
-         * @return [CameraClient.Builder]
-         */
         @Deprecated("Not realized")
         fun setVideoEncodeBitRate(bitRate: Int): Builder {
             this.videoEncodeBitRate = bitRate
             return this
         }
 
-        /**
-         * Set video encode frame rate
-         *
-         * @param frameRate frame rate for h264 encoding
-         * @return [CameraClient.Builder]
-         */
         @Deprecated("Not realized")
         fun setVideoEncodeFrameRate(frameRate: Int): Builder {
             this.videoEncodeFrameRate = frameRate
             return this
         }
 
-        /**
-         * Open debug
-         *
-         * @param debug debug switch
-         * @return [CameraClient.Builder]
-         */
         fun openDebug(debug: Boolean): Builder {
             UVCCamera.DEBUG = debug
             USBMonitor.DEBUG = debug
@@ -711,12 +663,6 @@ class CameraClient internal constructor(builder: Builder) : IPreviewDataCallBack
             return this
         }
 
-        /**
-         * Set default camera render angle
-         *
-         * @param type rotate angle, null means rotating nothing
-         * see [RotateType.ANGLE_90], [RotateType.ANGLE_270],...etc.
-         */
         fun setDefaultRotateType(type: RotateType?): Builder {
             this.defaultRotateType = type
             return this
@@ -727,12 +673,11 @@ class CameraClient internal constructor(builder: Builder) : IPreviewDataCallBack
                     "cameraRequest=$cameraRequest, glEsVersion=$enableGLEs)"
         }
 
-        /**
-         * Build for [CameraClient]
-         *
-         * @return [CameraClient.Builder]
-         */
+        fun setCameraStateCallback(back: ICameraStateCallBack?): Builder {
+            this.cameraStateCallback = back
+            return this
+        }
+
         fun build() = CameraClient(this)
     }
 }
-

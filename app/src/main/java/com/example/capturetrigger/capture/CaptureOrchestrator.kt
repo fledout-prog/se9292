@@ -1,51 +1,16 @@
 package com.example.capturetrigger.capture
 
-import android.content.Context
-import com.example.capturetrigger.camera.ExternalCameraController
-import com.example.capturetrigger.camera.FakeCameraController
 import com.example.capturetrigger.data.CounterRepository
+import kotlinx.coroutines.flow.first
+import android.util.Log
 
-class CaptureOrchestrator(
-    private val context: Context
-) {
-    private val counterRepository = CounterRepository(context)
-    private val cameraController: ExternalCameraController = FakeCameraController(context)
+class CaptureOrchestrator(private val repository: CounterRepository) {
+    suspend fun triggerCapture() {
+        val currentCounter = repository.counterFlow.first()
+        Log.d("Capture", "Scatto in corso. Counter attuale: $currentCounter")
 
-    @Volatile
-    private var captureInProgress = false
+        // Logica di scatto qui...
 
-    suspend fun ensureStarted() {
-        cameraController.initialize(previewEnabled = false)
-    }
-
-    suspend fun onTriggerReceived() {
-        if (captureInProgress) return
-
-        captureInProgress = true
-        try {
-            if (!cameraController.isReady()) {
-                cameraController.prepareCamera()
-            }
-
-            val jpegBytes = cameraController.captureStill()
-
-            val nextCounter = counterRepository.getNextCounterValueForCommittedCapture()
-            val identity = CaptureIdentityBuilder.build(nextCounter, System.currentTimeMillis())
-
-            val watermarkedBytes = WatermarkRenderer.applyWatermark(
-                jpegBytes,
-                identity.watermarkText
-            )
-
-            PhotoSaver.saveToGallery(context, watermarkedBytes, identity.fileName)
-
-            counterRepository.commitCounter(nextCounter)
-        } finally {
-            captureInProgress = false
-        }
-    }
-
-    fun release() {
-        cameraController.releaseCamera()
+        repository.incrementCounter()
     }
 }

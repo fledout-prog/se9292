@@ -2,30 +2,24 @@ package com.example.capturetrigger.data
 
 import android.content.Context
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
-private val Context.counterDataStore by preferencesDataStore(name = "counter_store")
+private val Context.dataStore by preferencesDataStore(name = "settings")
 
 class CounterRepository(private val context: Context) {
+    private val COUNTER_KEY = intPreferencesKey("capture_counter")
 
-    companion object {
-        private val PHOTO_COUNTER = longPreferencesKey("photo_counter")
+    val counterFlow: Flow<Int> = context.dataStore.data.map { preferences ->
+        preferences[COUNTER_KEY] ?: 0
     }
 
-    suspend fun getCurrentCounter(): Long {
-        val prefs = context.counterDataStore.data.first()
-        return prefs[PHOTO_COUNTER] ?: 0L
-    }
-
-    suspend fun getNextCounterValueForCommittedCapture(): Long {
-        return getCurrentCounter() + 1
-    }
-
-    suspend fun commitCounter(value: Long) {
-        context.counterDataStore.edit { prefs ->
-            prefs[PHOTO_COUNTER] = value
+    suspend fun incrementCounter() {
+        context.dataStore.edit { preferences ->
+            val current = preferences[COUNTER_KEY] ?: 0
+            preferences[COUNTER_KEY] = current + 1
         }
     }
 }

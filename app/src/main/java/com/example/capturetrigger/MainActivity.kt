@@ -1,64 +1,32 @@
 package com.example.capturetrigger
 
-import android.Manifest
-import android.os.Build
 import android.os.Bundle
+import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.widget.Button
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.app.ActivityCompat
 import com.example.capturetrigger.uvc.UvcCameraManager
 
 class MainActivity : AppCompatActivity() {
-
-    private lateinit var tvStatus: TextView
-    private lateinit var surfaceView: SurfaceView
-    private lateinit var uvcCameraManager: UvcCameraManager
+    private lateinit var uvcManager: UvcCameraManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        requestNeededPermissions()
         setContentView(R.layout.activity_main)
 
-        tvStatus = findViewById(R.id.tvStatus)
-        surfaceView = findViewById(R.id.surfacePreview)
+        uvcManager = UvcCameraManager(this)
+        val sView = findViewById<SurfaceView>(R.id.surfaceView)
+        val btn = findViewById<Button>(R.id.btnCapture)
 
-        uvcCameraManager = UvcCameraManager(
-            context = this,
-            surfaceView = surfaceView,
-            listener = object : UvcCameraManager.Listener {
-                override fun onStatusChanged(status: String) {
-                    runOnUiThread {
-                        tvStatus.text = status
-                    }
-                }
+        sView.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                // Aspettiamo un attimo che il sistema carichi i driver nativi
+                sView.postDelayed({ uvcManager.openCamera(holder.surface) }, 500)
             }
-        )
+            override fun surfaceChanged(holder: SurfaceHolder, f: Int, w: Int, h: Int) {}
+            override fun surfaceDestroyed(holder: SurfaceHolder) { uvcManager.closeCamera() }
+        })
 
-        uvcCameraManager.start()
-
-        findViewById<Button>(R.id.btnOpenUvc).setOnClickListener {
-            uvcCameraManager.requestPreview()
-        }
-
-        findViewById<Button>(R.id.btnCloseUvc).setOnClickListener {
-            uvcCameraManager.closePreviewOnly()
-        }
-    }
-
-    override fun onDestroy() {
-        uvcCameraManager.stop()
-        super.onDestroy()
-    }
-
-    private fun requestNeededPermissions() {
-        val permissions = mutableListOf(Manifest.permission.CAMERA)
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-
-        ActivityCompat.requestPermissions(this, permissions.toTypedArray(), 1001)
+        btn.setOnClickListener { uvcManager.capturePhoto() }
     }
 }
